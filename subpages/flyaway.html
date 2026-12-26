@@ -1,32 +1,14 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Flying Words</title>
 <style>
-    body {
-        margin: 0;
-        overflow: hidden;
-    }
-
-    .container {
-        position: relative;
-        width: 100vw;
-        height: 100vh;
-    }
-
-    .word {
-        position: absolute;
-        font-size: 16px;
-        white-space: nowrap;
-        transition: color 0.5s, font-size 0.5s;
-    }
+body{margin:0;background:#f7f2e4;overflow:hidden}
+canvas{display:block;touch-action:none;cursor:crosshair}
 </style>
-</head>
-<body>
-  <div class="container"></div>
-  <script>
+<canvas aria-label="Flying Words. Move through the poem to scatter letters. Hold to gather them and release to explode. Space pauses or resumes."></canvas>
+<script>
       const words = [
           "My love", "is not", "dead", "it is", "waiting", "outside",
           "the godhead", "the chasm", "space and time", "as we move", "like water", "like temper",
@@ -35,166 +17,191 @@
           "location", "lactating", "spirits", "spew forth", "vomit",
           "and lay", "my lap", "upon", "your head", "and now", "i sleep", "forever"
       ];
-
-    const container = document.querySelector('.container');
-    const wordSize = 50; // Font size of words
-    const minDistance = wordSize * 5; // Minimum distance to keep between words
-    const maxSpeed = 0.5; // Maximum speed of words
-    const moveFactor = 5; // Factor to increase the distance
-    const margin = 20; // Margin to keep from the edges
-    const centerForce = 0.002; // Slower strength of the force towards the center
-    const repulsionForce = 0.3; // Strength of the repulsion force between words
-    const repulsionDistance = 700; // Increased maximum distance to apply repulsion force from cursor
-
-
-    function getRandomWord() {
-        return words[Math.floor(Math.random() * words.length)];
-    }
-
-    function getRandomPosition() {
-        const x = Math.random() * (window.innerWidth - wordSize * 2 - margin * 2) + margin;
-        const y = Math.random() * (window.innerHeight - wordSize * 2 - margin * 2) + margin;
-        return { x, y };
-    }
-
-    function createWord() {
-        const word = document.createElement("div");
-        word.classList.add("word");
-        word.textContent = getRandomWord();
-        container.appendChild(word);
-        return word;
-    }
-
-    function moveWord(word, mouseX, mouseY) {
-        let dx = word.offsetLeft - mouseX;
-        let dy = word.offsetTop - mouseY;
-        let distance = Math.sqrt(dx*dx + dy*dy);
-
-        // Calculate repulsion force from cursor if within a certain distance
-        if (distance < repulsionDistance) {
-            const repulsionForceX = (dx / distance) * maxSpeed * moveFactor;
-            const repulsionForceY = (dy / distance) * maxSpeed * moveFactor;
-
-            let totalForceX = repulsionForceX;
-            let totalForceY = repulsionForceY;
-
-            word.style.color = "red"; // Just for visualizing the repulsion area
-
-            // Add repulsion force between words
-            const words = document.querySelectorAll(".word");
-            words.forEach(otherWord => {
-                if (otherWord !== word) {
-                    let dx = word.offsetLeft - otherWord.offsetLeft;
-                    let dy = word.offsetTop - otherWord.offsetTop;
-                    let distance = Math.sqrt(dx*dx + dy*dy);
-                    if (distance < minDistance) {
-                        let forceX = (dx / distance) * maxSpeed * repulsionForce;
-                        let forceY = (dy / distance) * maxSpeed * repulsionForce;
-                        totalForceX += forceX;
-                        totalForceY += forceY;
-                    }
-                }
-            });
-
-            // Calculate new position and check for collisions with walls
-            let newX = word.offsetLeft + totalForceX;
-            let newY = word.offsetTop + totalForceY;
-
-            if (newX <= margin || newX >= window.innerWidth - word.offsetWidth - margin) {
-                totalForceX *= -1; // Reverse velocity on collision with horizontal walls
-                newX = word.offsetLeft + totalForceX;
-            }
-            if (newY <= margin || newY >= window.innerHeight - word.offsetHeight - margin) {
-                totalForceY *= -1; // Reverse velocity on collision with vertical walls
-                newY = word.offsetTop + totalForceY;
-            }
-
-            word.style.left = `${newX}px`;
-            word.style.top = `${newY}px`;
-        }
-        else {
-            // Calculate force towards the center
-            const centerX = window.innerWidth / 2;
-            const centerY = window.innerHeight / 2;
-            const centerForceX = (centerX - word.offsetLeft) * centerForce;
-            const centerForceY = (centerY - word.offsetTop) * centerForce;
-
-            let totalForceX = centerForceX;
-            let totalForceY = centerForceY;
-
-            // Add repulsion force between words
-            const words = document.querySelectorAll(".word");
-            words.forEach(otherWord => {
-                if (otherWord !== word) {
-                    let dx = word.offsetLeft - otherWord.offsetLeft;
-                    let dy = word.offsetTop - otherWord.offsetTop;
-                    let distance = Math.sqrt(dx*dx + dy*dy);
-                    if (distance < minDistance) {
-                        let forceX = (dx / distance) * maxSpeed * repulsionForce;
-                        let forceY = (dy / distance) * maxSpeed * repulsionForce;
-                        totalForceX += forceX;
-                        totalForceY += forceY;
-                    }
-                }
-            });
-
-            // Calculate new position and check for collisions with walls
-            let newX = word.offsetLeft + totalForceX;
-            let newY = word.offsetTop + totalForceY;
-
-            if (newX <= margin || newX >= window.innerWidth - word.offsetWidth - margin) {
-                totalForceX *= -1; // Reverse velocity on collision with horizontal walls
-                newX = word.offsetLeft + totalForceX;
-            }
-            if (newY <= margin || newY >= window.innerHeight - word.offsetHeight - margin) {
-                totalForceY *= -1; // Reverse velocity on collision with vertical walls
-                newY = word.offsetTop + totalForceY;
-            }
-
-            word.style.left = `${newX}px`;
-            word.style.top = `${newY}px`;
-
-            word.style.color = "blue"; // Just for visualizing the attraction area
-        }
-    }
-
-    function updateMousePosition(event) {
-        const mouseX = event.clientX;
-        const mouseY = event.clientY;
-
-        const words = document.querySelectorAll(".word");
-        words.forEach(word => {
-            moveWord(word, mouseX, mouseY);
-        });
-    }
-
-    function init() {
-        for (let i = 0; i < 40; i++) {
-            const word = createWord();
-            const position = getRandomPosition();
-            word.style.left = `${position.x}px`;
-            word.style.top = `${position.y}px`;
-            word.style.color = getRandomColor();
-        }
-        document.addEventListener("mousemove", updateMousePosition);
-        setInterval(function() {
-            const words = document.querySelectorAll(".word");
-            words.forEach(word => {
-                word.textContent = getRandomWord();
-                word.style.color = getRandomColor();
-                word.style.fontSize = `${Math.floor(Math.random() * 10) + 12}px`;
-            });
-        }, 2000); // Change words and size every 2 seconds
-    }
-
-    function getRandomColor() {
-        const hue = Math.floor(Math.random() * 360); // Random hue value between 0 and 359
-        const saturation = Math.floor(Math.random() * 101); // Random saturation value between 0 and 100
-        const lightness = Math.floor(Math.random() * 61) + 20; // Random lightness value between 20 and 80
-        return `hsl(${hue}, ${saturation}%, ${lightness}%)`; // Construct HSL color string
-    }
-
-    init();
+const canvas=document.querySelector('canvas'), c=canvas.getContext('2d');
+canvas.textContent=words.join(' ');
+const tau=Math.PI*2, {sin,cos,abs,min,max,random}=Math;
+const ink='#19151a', red='#fa3219', blue='#203bee', colors=[ink,red,blue,ink];
+const pick=a=>a[Math.floor(random()*a.length)], rand=(a,b)=>a+(b-a)*random();
+const clamp=x=>max(0,min(1,x)), ease=x=>x*x*(3-2*x);
+const serif=' "Times New Roman",serif';
+let W,H,S,D,paper,letters=[],dust=[],swarm=[],rings=[],main=[],orbits=[];
+let t=0,beat=0,index=0,next=0,paused=false,last=0;
+const p={x:0,y:0,down:false,active:-10};
+function font(size,style=''){return style+' '+size+'px'+serif}
+function resize(){
+ W=innerWidth;H=innerHeight;S=min(W,H);D=min(2,devicePixelRatio||1);
+ canvas.width=W*D;canvas.height=H*D;c.scale(D,D);
+ const tile=document.createElement('canvas'); tile.width=tile.height=220;
+ const g=tile.getContext('2d'), pixels=g.createImageData(220,220);
+ for(let i=0;i<pixels.data.length;i+=4){
+   let n=rand(-10,8);
+   pixels.data.set([247+n,243+n,231+n,255],i);
+ }
+ g.putImageData(pixels,0,0);paper=c.createPattern(tile,'repeat');
+ orbits=[[-.39,.51,.246,1],[.52,.55,.19,-1],[-.85,.69,.32,1]].map(([a,r,h,dir],i)=>{
+   let rx=max(W*r,S*.58),ry=S*h;
+   let str=words.slice(i*12,i*12+12).join('   ✶   ').toUpperCase()+'   ✶   ';
+   return {a,rx,ry,dir,str};
+ });
+ letters=[];rings=[];dust=[];swarm=[];
+ for(let i=0;i<(W<600?21:38);i++) swarm.push(makeWord(i));
+ makeMain();draw(0);
+}
+function makeWord(i){
+ const a=tau*(i+.5)/ (W<600?21:38),r=rand(.56,1.12);
+ return {a,r,phase:rand(0,tau),v:rand(.055,.2)*(i%3?1:-1),size:rand(.026,.071)*S,
+   style:pick(['italic','bold','', 'bold italic']),color:pick(colors),word:pick(words),until:-1};
+}
+function makeMain(){
+ const str=words[index];
+ c.font=font(100,'bold italic');
+ const size=min(S*.34, W*.78*100/c.measureText(str).width);
+ c.font=font(size,'bold italic');
+ const width=c.measureText(str).width;
+ main=Array.from(str,(ch,i)=>({ch,size,offset:c.measureText(str.slice(0,i)).width+c.measureText(ch).width/2-width/2,broken:false}));
+}
+function glyph(ch,x,y,a,size,style,color,alpha=1,split=0){
+ c.save();c.translate(x,y);c.rotate(a);c.font=font(Math.round(size),style);c.globalAlpha=alpha;
+ if(split){
+  c.fillStyle=blue;c.fillText(ch,-split,split*.55);
+  c.fillStyle=red;c.fillText(ch,split,-split*.45);
+ }
+ c.fillStyle=color;c.fillText(ch,0,0);c.restore();
+}
+function emit(ch,x,y,a,size,style,color,angle,speed,life){
+ if(ch===' ')return;
+ letters.push({ch,x,y,a,size,style,color,vx:cos(angle)*speed,vy:sin(angle)*speed,
+   turn:rand(-7,7),life,age:0});
+ if(letters.length>560)letters.shift();
+}
+function burst(x,y,count){
+ rings.push({x,y,age:0});
+ for(let i=0;i<count;i++){
+   let a=random()*tau,v=rand(.15,1.9)*S;
+   dust.push({x,y,vx:v*cos(a),vy:v*sin(a),a,age:0,life:rand(.25,1.3),color:pick(colors),w:rand(.001,.009)*S});
+ }
+ if(dust.length>450)dust.splice(0,dust.length-450);
+}
+function breakMain(l){
+ if(l.broken||l.ch===' ')return;
+ l.broken=true;
+ const angle=Math.atan2(l.y-H/2,l.x-W/2)+rand(-1.35,1.35);
+ for(let i=0;i<9;i++)
+   emit(l.ch,l.x,l.y,l.a,l.size*(i?rand(.08,.45):1),'bold italic',i?pick(colors):ink,
+   i?random()*tau:angle,S*rand(.45,2.2),rand(.8,2.1));
+ burst(l.x,l.y,17);
+}
+function scatter(w){
+ if(w.until>t)return;
+ w.until=t+rand(1.3,3.4);
+ c.font=font(w.size,w.style);
+ let u=-c.measureText(w.word).width/2;
+ for(const ch of w.word){
+   const d=c.measureText(ch).width;
+   emit(ch,w.x+(u+d/2)*cos(w.angle),w.y+(u+d/2)*sin(w.angle),w.angle,w.size,w.style,w.color,
+     w.a+rand(-2,2),rand(.28,1.35)*S,rand(1,3));
+   u+=d;
+ }
+ burst(w.x,w.y,9);w.word=pick(words);w.color=pick(colors);
+}
+function orbit(o,i){
+ const {rx,ry,a,dir,str}=o;
+ c.save();c.translate(W/2,H/2);c.rotate(a+.11*sin(t*.46+i));
+ c.strokeStyle=i===0?red:i===1?blue:ink;c.lineWidth=.8;
+ c.beginPath();c.ellipse(0,0,rx,ry,0,0,tau);c.stroke();
+ let q=t*.18*dir+i*2;
+ const size=max(9,S*.014);
+ c.font='bold '+size+'px Arial,sans-serif';c.fillStyle=c.strokeStyle;
+ for(let k=0,start=q;q<start+tau-.02 && k<700;k++){
+   let x=rx*cos(q),y=ry*sin(q),ch=str[k%str.length];
+   let angle=Math.atan2(ry*cos(q),-rx*sin(q));
+   c.save();c.translate(x,y);c.rotate(angle);c.fillText(ch,0,-size*.86);c.restore();
+   q+=(c.measureText(ch).width+size*.23)/Math.hypot(rx*sin(q),ry*cos(q));
+ }
+ c.restore();
+}
+function draw(dt){
+ c.fillStyle=paper;c.fillRect(0,0,W,H);c.textAlign='center';c.textBaseline='middle';
+ orbits.forEach(orbit);
+ for(const w of swarm){
+  w.a+=dt*w.v;
+  const a=w.a,r=w.r+.084*sin(t*1.6+w.phase);
+  w.x=W*(.5+.51*r*cos(a));w.y=H*(.5+.5*r*sin(a));
+  w.angle=.52*sin(w.phase+t*.61)+.37*cos(a);
+  if(w.until>t)continue;
+  if(t-p.active<.25 && Math.hypot(w.x-p.x,w.y-p.y)<S*.16){scatter(w);continue}
+  const alpha=clamp((t-w.until)*2)*clamp((abs(w.y-H/2)/H+abs(w.x-W/2)/W*.29-.13)*9);
+  glyph(w.word,w.x,w.y,w.angle,w.size,w.style,w.color,alpha);
+ }
+ if(t>=next && dt){scatter(pick(swarm));next=t+rand(.12,.32)}
+ const b=t-beat;
+ if(b>=2.65){beat=t;index=(index+1)%words.length;makeMain()}
+ const age=t-beat,tilt=-.115+.052*sin(t*1.4);
+ for(let i=0;i<main.length;i++){
+   const l=main[i],f=i/main.length;
+   let incoming=1-ease(clamp((age-f*.19)/.52));
+   l.x=W/2+l.offset*cos(tilt)+incoming*W*.56*sin(i*23+index);
+   l.y=H*.515+l.offset*sin(tilt)+S*.012*sin(t*3+f*5)+incoming*H*.68*cos(i*13+index);
+   l.a=tilt+incoming*4+.032*sin(t*4+i);
+   if(age>2.02+.32*f || (t-p.active<.18 && Math.hypot(p.x-l.x,p.y-l.y)<l.size*.51))breakMain(l);
+   if(!l.broken)glyph(l.ch,l.x,l.y,l.a,l.size,'bold italic',ink,1,l.size*(.023+.011*sin(t*5+i)));
+ }
+ for(const r of rings){
+   r.age+=dt;c.globalAlpha=.55*clamp(1-r.age*2.5);c.strokeStyle=red;
+   c.beginPath();c.arc(r.x,r.y,S*(.01+r.age*.55),0,tau);c.stroke();
+ }
+ rings=rings.filter(r=>r.age<.4);c.globalAlpha=1;
+ for(const d of dust){
+   d.age+=dt;let k=1-d.age/d.life;
+   d.x+=dt*d.vx*k;d.y+=dt*d.vy*k;
+   c.save();c.translate(d.x,d.y);c.rotate(d.a);c.fillStyle=d.color;
+   c.fillRect(0,0,d.w*k*6,d.w*k);c.restore();
+ }
+ dust=dust.filter(d=>d.age<d.life);
+ for(const l of letters){
+   l.age+=dt;
+   const dx=p.x-l.x,dy=p.y-l.y,dist=Math.hypot(dx,dy)||1;
+   if(p.down){
+     l.age=min(l.age,l.life*.62);l.vx+=(dx*23-dy*12)*dt;l.vy+=(dy*23+dx*12)*dt;
+   }else if(t-p.active<.3&&dist<S*.28){
+     l.vx-=dx/dist*S*6*dt;l.vy-=dy/dist*S*6*dt;
+   }
+   const drag=Math.exp(-(p.down?4:1.65)*dt);
+   l.vx*=drag;l.vy*=drag;l.x+=l.vx*dt;l.y+=l.vy*dt;l.a+=dt*l.turn;
+   if(!p.down){
+    if(l.x<0||l.x>W)l.vx=abs(l.vx)*(l.x<0?1:-1);
+    if(l.y<0||l.y>H)l.vy=abs(l.vy)*(l.y<0?1:-1);
+   }
+   let k=clamp(1-l.age/l.life),size=l.size*(.24+.76*k*k);
+   if(size>20)for(let j=1;j<4;j++)glyph(l.ch,l.x-l.vx*j*.019,l.y-l.vy*j*.019,l.a-l.turn*j*.019,size,l.style,j%2?red:blue,.19*k);
+   glyph(l.ch,l.x,l.y,l.a,size,l.style,l.color,clamp(k*2.4));
+ }
+ letters=letters.filter(l=>l.age<l.life);
+}
+function move(e){p.x=e.clientX;p.y=e.clientY;p.active=t}
+canvas.onpointermove=move;
+canvas.onpointerdown=e=>{
+ if(paused)return;
+ canvas.setPointerCapture(e.pointerId);move(e);p.down=true;
+ for(const w of swarm)if(Math.hypot(w.x-p.x,w.y-p.y)<S*.48)scatter(w);
+};
+canvas.onpointercancel=()=>p.down=false;
+canvas.onpointerup=e=>{
+ move(e);p.down=false;
+ if(paused)return;
+ main.forEach(breakMain);burst(p.x,p.y,110);
+ for(const l of letters){
+  let a=Math.atan2(l.y-p.y,l.x-p.x)+rand(-.65,.65),v=S*rand(.55,2.6);
+  l.vx=v*cos(a);l.vy=v*sin(a);l.age=0;
+ }
+};
+onkeydown=e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();paused=!paused;p.down=false}};
+onresize=resize;
+function loop(now){
+ const dt=last?min(.05,(now-last)/1000):0;last=now;
+ if(!paused){t+=dt;draw(dt)}
+ requestAnimationFrame(loop);
+}
+beat=-.82;resize();requestAnimationFrame(loop);
 </script>
-</body>
 </html>
